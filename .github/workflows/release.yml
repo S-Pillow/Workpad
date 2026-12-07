@@ -1,8 +1,8 @@
 name: Release
 
-# Publishing is driven by the tag: pushing v1.7.4 builds that commit, attaches the
-# executable to a GitHub Release, and publishes it. Nothing is released by merging
-# to main alone, so main stays safe to push to.
+# Publishing is driven by an approved vMAJOR.MINOR.PATCH tag.
+# The tag-derived version is compiled into the executable and tested before
+# publishing. Merging into main does NOT publish an official release.
 on:
   push:
     tags:
@@ -32,17 +32,28 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Validate release tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          if ($tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Release tag must be vMAJOR.MINOR.PATCH"
+          }
+          "RELEASE_VERSION=$($tag.Substring(1))" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
       - name: Restore dependencies
-        run: dotnet restore WorkNotes.sln
+        run: dotnet restore WorkNotes.sln -p:Version=${{ env.RELEASE_VERSION }}
 
       - name: Build release configuration
-        run: dotnet build WorkNotes.sln --configuration Release --no-restore
+        run: dotnet build WorkNotes.sln --configuration Release --no-restore -p:Version=${{ env.RELEASE_VERSION }}
 
       - name: Run tests
+        env:
+          WORKPAD_EXPECTED_VERSION: ${{ env.RELEASE_VERSION }}
         run: dotnet test WorkNotes.sln --configuration Release --no-build --no-restore --verbosity normal
 
       - name: Publish self-contained win-x64 executable
-        run: dotnet publish WorkNotes/WorkNotes.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+        run: dotnet publish WorkNotes/WorkNotes.csproj --configuration Release --runtime win-x64 --self-contained true -p:Version=${{ env.RELEASE_VERSION }} -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
 
       - name: Smoke test packaged executable
         shell: pwsh

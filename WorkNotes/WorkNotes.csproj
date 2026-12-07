@@ -7,14 +7,17 @@
     <Nullable>enable</Nullable>
     <StartupObject>WorkNotes.App</StartupObject>
     <ApplicationIcon>Workpad.ico</ApplicationIcon>
-    <Version>1.7.6</Version>
-    <AssemblyVersion>1.7.6.0</AssemblyVersion>
-    <FileVersion>1.7.6.0</FileVersion>
+    <!-- Development artifacts are not official releases. Release CI overrides
+         Version from the validated vMAJOR.MINOR.PATCH tag. Assembly/FileVersion
+         are generated from Version, rather than stale hard-coded 1.7.6 values. -->
+    <Version>2.1.0-dev</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
     <PackageReference Include="WeCantSpell.Hunspell" Version="7.0.1" />
+    <!-- WP-17: block boundaries for structured Markdown (BSD-2-Clause, no dependencies). Pinned. -->
+    <PackageReference Include="Markdig" Version="1.5.1" />
   </ItemGroup>
 
   <ItemGroup>

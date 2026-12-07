@@ -5,7 +5,7 @@ A modern, feature-rich Windows 11 note editor built with WPF, designed for produ
 ## Features
 
 ### 📝 Dual View Mode
-- **Formatted View** (default): Beautiful rendering with bold, italic, and clickable links
+- **Formatted View** (default): Renders headings, lists, tables, code blocks, inline code, blockquotes and dividers, plus bold, italic and clickable links. Unedited Markdown is saved back byte for byte; only the block you edit is rewritten
 - **Source View**: Raw Markdown editing
 - Seamless switching with Ctrl+Shift+M
 
@@ -158,7 +158,7 @@ A modern, feature-rich Windows 11 note editor built with WPF, designed for produ
 
 - **Framework**: .NET 10 / WPF (Windows Presentation Foundation)
 - **Text Editor**: AvalonEdit (Source view) + RichTextBox (Formatted view)
-- **Markdown**: Custom parser with bold, italic, and link support
+- **Markdown**: Markdig (CommonMark + GFM pipe tables) finds block boundaries; a custom inline parser handles bold, italic, links and inline code. Source text stays canonical
 - **Spellcheck**: Hunspell via WeCantSpell.Hunspell
 - **Storage**: Plain UTF-8 .txt files
 
@@ -290,6 +290,21 @@ Built specifically for users who work with lots of URLs, domains, and technical 
 - **Modern UX**: Chip-based status bar, segmented toolbar, comfortable editor padding
 
 ## Release History
+
+### v2.1.0 — next release candidate (not published; December 2026)
+
+**Structured Markdown (WP-17)**
+- Edit headings, nested lists, blockquotes, code fences and GFM tables in Formatted view, with source-text preservation and guarded editing across structured blocks.
+- Inline Markdown, links and Unicode formatting preserve the original source where possible; native Source view remains the fallback for unsupported syntax and structural edits.
+- Reduced unnecessary full-document reconstruction after ordinary Formatted edits and removed redundant render on document load. Large structured Markdown documents can still take several seconds to render.
+
+**Workflow and correctness**
+- Reconciles Phases 1–4 with the WP-17 branch, retaining same-file split-pane conflict/data-loss protections.
+- Sanitize/Unsanitize whole-document edits from Formatted view now switch to Markdown Source so their native Ctrl+Z/Ctrl+Y undo transaction is retained. Formatted selected-text Undo remains a separate acceptance check.
+- Excel/CSV clipboard paste into Formatted view prefers plain Unicode/text/CSV content, keeping spreadsheet rows and tabs. Operator confirmed the originally reported paste defect resolved.
+- About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build is configured to show `2.1.0`. Operator confirmed the originally reported old-version symptom resolved.
+
+**Release state:** Source integration is authorized; the next release is **not yet published**. The final packaged Windows GUI/regression check, large-file limitation disposition, and release-version evidence are described in [the v2.1.0 release preparation record](docs/releases/v2.1.0-preparation.md).
 
 ### Version 2.x — Phases 1–4 (November 2026)
 
