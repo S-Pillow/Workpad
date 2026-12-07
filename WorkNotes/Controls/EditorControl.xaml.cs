@@ -1564,21 +1564,39 @@ namespace WorkNotes.Controls
             }
         }
 
-        /// <summary>WP-17: paste into code / table cells as plain text that
-        /// cannot split the block (see <see cref="FlowBlocks.InsertPlainText"/>).</summary>
+        /// <summary>
+        /// Spreadsheet and CSV clipboards often offer RTF/HTML alongside tab-
+        /// separated text. Never ask RichTextBox to interpret the rich payload:
+        /// pasted content must remain visible, editable, plain Markdown source.
+        /// For code/table cells keep the existing structure-safe manual insertion.
+        /// </summary>
         private void FormattedEditor_Pasting(object sender, DataObjectPastingEventArgs e)
         {
+            if (FormattedEditor.IsReadOnly)
+            {
+                e.CancelCommand();
+                return;
+            }
+
+            if (!ClipboardPlainText.TryRead(e.SourceDataObject, out var text))
+            {
+                // Workpad is a text editor; no empty rich/bitmap placeholder
+                // should be inserted for a clipboard without usable text.
+                e.CancelCommand();
+                return;
+            }
+
             var paragraph = FormattedEditor.Selection.Start.Paragraph;
             if (!FlowBlocks.IsCodeParagraph(paragraph) && FlowBlocks.EnclosingCell(paragraph) == null)
+            {
+                // Preserve the native RichTextBox paste/undo operation, but force
+                // Unicode plain text rather than Excel's styled table/RTF payload.
+                e.DataObject = new DataObject(DataFormats.UnicodeText, text);
+                e.FormatToApply = DataFormats.UnicodeText;
                 return;
+            }
 
-            var text = e.SourceDataObject.GetDataPresent(DataFormats.UnicodeText, true)
-                ? e.SourceDataObject.GetData(DataFormats.UnicodeText, true) as string
-                : null;
             e.CancelCommand();
-            if (string.IsNullOrEmpty(text) || FormattedEditor.IsReadOnly)
-                return;
-
             FormattedEditor.BeginChange();
             try
             {
