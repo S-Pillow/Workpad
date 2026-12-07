@@ -209,3 +209,18 @@ Section 9.2 fails: new persistence (recovery snapshots), new release boundary ch
 - **Version state:** merged source defaults to `2.1.0-dev` for non-release builds, About renders informational version; release workflow requires an approved `v2.1.0` tag to compile `2.1.0` and checks that version during release tests. **No v2.1.0 tag or published ZIP created** in this authorization.
 - **Remaining release-only gates:** source identity/actual release artifact check, Formatted selected-text Undo after idle, structured Markdown GUI edits and round-trip, and disposition of the measured large-file cold-render delay. Ordinary small Markdown files and the original Excel/CSV paste + About-version symptoms were reported satisfactory by the operator; this does not certify untested cases.
 - **Post-merge main CI:** [47732913178](https://github.com/S-Pillow/Workpad/actions/runs/47732913178) started on merge commit; final result pending at this documentation write. This documentation-only closure commit also requires a final main-state check before release.
+
+## AU-WP17-UNDO-FIX — Final release blocker correction (2026-12-06 local)
+
+**Operator attestation:** All remaining v2.1.0 functional checks pass except the ability to Undo a Sanitize or Unsanitize transformation. Expected contract: after an actual change, Ctrl+Z / Edit → Undo restores the exact original text in one step, and Ctrl+Y re-applies the transform. No-change actions do not create undo steps. This is explicitly a **release blocker**, not a confirmation of current Undo behavior.
+
+**Root cause (code-verified):** The previous whole-document Formatted-mode correction switches to AvalonEdit Source view, but the selected-text Formatted path still used RichTextBox Undo. URL/link changes trigger a Formatted FlowDocument replacement after the idle reparse timer, losing WPF Undo history.
+
+**Scoped implementation:** PR [#11](https://github.com/S-Pillow/Workpad/pull/11), branch `fix/wp17-sanitize-undo` based on `main` `af72b7a`:
+- `ec1a04f`: successful selected Sanitize/Unsanitize in Formatted view serializes the updated Markdown, guards against a stale canonical source, cancels pending Formatted sync/rebuild timers, and commits only the changed source span as one native AvalonEdit Undo transaction before switching to Source view. Surrounding Markdown and other tools are unchanged.
+- `b03df12`: WPF editor integration tests added for selected Sanitize and Unsanitize followed by Source Undo and Redo. Separate canonical TextDocument transaction tests exercise preservation and stale-edit rejection.
+- Historical whole-document Source Undo path remains in place, not changed here.
+
+**CI evidence and limitations:** Windows [run 47747319052](https://github.com/S-Pillow/Workpad/actions/runs/47747319052) at `ec1a04f` **PASS 268/268 tests**, zero build errors, self-contained win-x64 publish and packaged EXE launch. The follow-up CI at `b03df12`, which adds end-to-end WPF tests, was still in progress at the time of this record; do not infer it passed. No live Windows operator confirmation of Ctrl+Z/Redo after selected transformations on the new package. Release tag/package not published.
+
+**Release stop:** Do not merge PR #11 or tag/publish v2.1.0 until the new WPF test suite passes, and a real packaged Windows operator confirms one-step Ctrl+Z and Ctrl+Y for selected and whole-document Sanitize/Unsanitize, including after idle. Carry prior acceptance of clipboard, version display, and structured Markdown without reopening unrelated gates.
