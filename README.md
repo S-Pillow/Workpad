@@ -300,7 +300,7 @@ Built specifically for users who work with lots of URLs, domains, and technical 
 
 **Workflow and correctness**
 - Reconciles Phases 1–4 with the WP-17 branch, retaining same-file split-pane conflict/data-loss protections.
-- Sanitize/Unsanitize whole-document edits from Formatted view now switch to Markdown Source so their native Ctrl+Z/Ctrl+Y undo transaction is retained. Formatted selected-text Undo remains a separate acceptance check.
+- Sanitize/Unsanitize transformations use source-backed Ctrl+Z/Ctrl+Y Undo/Redo while retaining the originating editor view, including Formatted view. The final operator check of this behavior is tracked in PR #11 before v2.1.0 release.
 - Excel/CSV clipboard paste into Formatted view prefers plain Unicode/text/CSV content, keeping spreadsheet rows and tabs. Operator confirmed the originally reported paste defect resolved.
 - About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build is configured to show `2.1.0`. Operator confirmed the originally reported old-version symptom resolved.
 
