@@ -304,7 +304,7 @@ Built specifically for users who work with lots of URLs, domains, and technical 
 - Excel/CSV clipboard paste into Formatted view prefers plain Unicode/text/CSV content, keeping spreadsheet rows and tabs. Operator confirmed the originally reported paste defect resolved.
 - About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build is configured to show `2.1.0`. Operator confirmed the originally reported old-version symptom resolved.
 
-**Release state:** Source integration is authorized; the next release is **not yet published**. The final packaged Windows GUI/regression check, large-file limitation disposition, and release-version evidence are described in [the v2.1.0 release preparation record](docs/releases/v2.1.0-preparation.md).
+**Release state:** PR #10 has been merged into `main`; the next release is **not yet published**. The final packaged Windows GUI/regression check, large-file limitation disposition, and release-version evidence are described in [the v2.1.0 release preparation record](docs/releases/v2.1.0-preparation.md).
 
 ### Version 2.x — Phases 1–4 (November 2026)
 
