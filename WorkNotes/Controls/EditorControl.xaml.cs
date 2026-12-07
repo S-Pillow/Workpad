@@ -47,6 +47,8 @@ namespace WorkNotes.Controls
         private System.Windows.Threading.DispatcherTimer? _bionicRefreshTimer;
         private System.Windows.Threading.DispatcherTimer? _formattedSyncTimer;
         private bool _formattedSyncPending;
+        private FormattedToolUndoHistory? _formattedToolUndoHistory;
+        private bool _performingTechnicalToolEdit;
 
         public EditorControl()
         {
@@ -269,6 +271,7 @@ namespace WorkNotes.Controls
             {
                 if (_viewMode != value)
                 {
+                    _formattedToolUndoHistory?.Clear();
                     _viewMode = value;
                     SwitchViewMode();
                 }
@@ -317,6 +320,7 @@ namespace WorkNotes.Controls
 
             // Load into source editor
             SourceEditor.Document = new TextDocument(_document.Content);
+            _formattedToolUndoHistory = new FormattedToolUndoHistory(SourceEditor.Document);
 
             // Rebuild SpellCheckMarkerService for the new document.
             // The old service holds a reference to the previous TextDocument,
@@ -628,6 +632,79 @@ namespace WorkNotes.Controls
                 _document.IsDirty = true;
         }
 
+        /// <summary>
+        /// Run a whole-document URL transformation and preserve Formatted view.
+        /// Native source Undo remains authoritative, while Formatted content is
+        /// immediately refreshed to represent changed links correctly.
+        /// </summary>
+        public void ApplyFormattedUrlDocumentTransform(int offset, int length, string replacement)
+        {
+            if (_viewMode != EditorViewMode.Formatted)
+                throw new InvalidOperationException("Expected Formatted view.");
+            var before = GetText();
+            _performingTechnicalToolEdit = true;
+            try
+            {
+                ReplaceTextRange(offset, length, replacement);
+                _formattedToolUndoHistory?.Record(before, SourceEditor.Text);
+                FormattedEditor.Focus();
+            }
+            finally { _performingTechnicalToolEdit = false; }
+        }
+
+        /// <summary>Commit a selected URL transform without changing editor view.</summary>
+        public void ApplyFormattedUrlSelectionTransform(string replacement)
+        {
+            if (_viewMode != EditorViewMode.Formatted)
+                throw new InvalidOperationException("Expected Formatted view.");
+            var before = GetText();
+            _performingTechnicalToolEdit = true;
+            try
+            {
+                ReplaceFormattedSelection(replacement);
+                CommitFormattedSelectionToSourceUndo(before);
+                RefreshFormattedView();
+                _formattedToolUndoHistory?.Record(before, SourceEditor.Text);
+                FormattedEditor.Focus();
+            }
+            finally { _performingTechnicalToolEdit = false; }
+        }
+
+        /// <summary>Use canonical source Undo while keeping RichTextBox visible.</summary>
+        public bool TryUndoFormattedTool()
+        {
+            if (_viewMode != EditorViewMode.Formatted ||
+                _formattedToolUndoHistory == null || _formattedSyncPending)
+                return false;
+            _performingTechnicalToolEdit = true;
+            try
+            {
+                if (!_formattedToolUndoHistory.TryUndo())
+                    return false;
+                RefreshFormattedView();
+                FormattedEditor.Focus();
+                return true;
+            }
+            finally { _performingTechnicalToolEdit = false; }
+        }
+
+        public bool TryRedoFormattedTool()
+        {
+            if (_viewMode != EditorViewMode.Formatted ||
+                _formattedToolUndoHistory == null || _formattedSyncPending)
+                return false;
+            _performingTechnicalToolEdit = true;
+            try
+            {
+                if (!_formattedToolUndoHistory.TryRedo())
+                    return false;
+                RefreshFormattedView();
+                FormattedEditor.Focus();
+                return true;
+            }
+            finally { _performingTechnicalToolEdit = false; }
+        }
+
         /// <summary>Replaces the Formatted view's current selection with plain text.</summary>
         public void ReplaceFormattedSelection(string replacement)
         {
@@ -712,6 +789,9 @@ namespace WorkNotes.Controls
         {
             if (_isLoading || _isSyncing || _document == null)
                 return;
+
+            if (!_performingTechnicalToolEdit)
+                _formattedToolUndoHistory?.Clear();
 
             if (!_document.IsDirty)
             {
@@ -1454,6 +1534,9 @@ namespace WorkNotes.Controls
                 _document.IsDirty = true;
             }
 
+            if (!_performingTechnicalToolEdit)
+                _formattedToolUndoHistory?.Clear();
+
             // Keep the "Start with a thought" card in sync when editing in Formatted view.
             UpdateEmptyStatePlaceholder();
 
@@ -1495,6 +1578,16 @@ namespace WorkNotes.Controls
         /// </summary>
         private void Editor_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (ReferenceEquals(sender, FormattedEditor) &&
+                _viewMode == EditorViewMode.Formatted &&
+                Keyboard.Modifiers == ModifierKeys.Control &&
+                ((e.Key == Key.Z && TryUndoFormattedTool()) ||
+                 (e.Key == Key.Y && TryRedoFormattedTool())))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == Key.Enter && ReferenceEquals(sender, FormattedEditor) &&
                 _viewMode == EditorViewMode.Formatted && !FormattedEditor.IsReadOnly &&
                 (Keyboard.Modifiers == ModifierKeys.None || Keyboard.Modifiers == ModifierKeys.Shift) &&
