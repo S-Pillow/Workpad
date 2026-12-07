@@ -77,4 +77,37 @@ public class TextTransformServiceTests
         Assert.Equal(transformed, document.Text);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SelectedUrlTransform_PreservesMarkdownAndIsOneNativeUndoStep(bool sanitize)
+    {
+        const string beforeLive = "# Plan\r\nKeep **bold** and https://evil.example.com/path, retain `code`.\r\n";
+        const string beforeDefanged = "# Plan\r\nKeep **bold** and hXXps://evil[.]example[.]com/path, retain `code`.\r\n";
+        var before = sanitize ? beforeLive : beforeDefanged;
+        var result = sanitize ? beforeDefanged : beforeLive;
+        var text = new ICSharpCode.AvalonEdit.Document.TextDocument(before);
+        var prefix = "Keep **bold** and ";
+        Assert.Contains(prefix, before);
+
+        SourceUndoReplacement.Replace(text, before, result);
+        Assert.Equal(result, text.Text);
+        Assert.True(text.UndoStack.CanUndo);
+
+        text.UndoStack.Undo();
+        Assert.Equal(before, text.Text);
+        Assert.True(text.UndoStack.CanRedo);
+        text.UndoStack.Redo();
+        Assert.Equal(result, text.Text);
+    }
+
+    [Fact]
+    public void SelectedUrlTransform_RefusesStaleSourceRatherThanClobberingEdits()
+    {
+        var doc = new ICSharpCode.AvalonEdit.Document.TextDocument("other text");
+        Assert.Throws<InvalidOperationException>(() =>
+            SourceUndoReplacement.Replace(doc, "stale text", "new text"));
+        Assert.Equal("other text", doc.Text);
+    }
+
 }

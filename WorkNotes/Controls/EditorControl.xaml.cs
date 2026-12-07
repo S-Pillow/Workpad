@@ -595,6 +595,39 @@ namespace WorkNotes.Controls
             return !string.IsNullOrEmpty(selectedText);
         }
 
+        /// <summary>
+        /// Commits a finished Formatted selection transformation into the
+        /// canonical AvalonEdit source as ONE native undo step. A URL transform
+        /// can trigger Formatted linkification, which replaces the WPF document
+        /// and loses its RichTextBox undo history. Do not use WPF undo for tools.
+        /// The caller must immediately switch the pane to Source view.
+        /// </summary>
+        public void CommitFormattedSelectionToSourceUndo(string sourceBefore)
+        {
+            if (_viewMode != EditorViewMode.Formatted || _markdownSerializer == null)
+                throw new InvalidOperationException("Expected an active Formatted editor.");
+            if (!string.Equals(SourceEditor.Text, sourceBefore, StringComparison.Ordinal))
+                throw new InvalidOperationException("Canonical source changed during the transformation.");
+
+            var sourceAfter = _markdownSerializer.SerializeToMarkdown(FormattedEditor.Document);
+
+            // Cancel deferred serialization/rebuild of this same edit BEFORE
+            // writing to canonical source; otherwise a timer can overwrite an
+            // undo or redo with stale Formatted content.
+            _formattedSyncPending = false;
+            _formattedSyncTimer?.Stop();
+            _formattedLinkDetectionTimer?.Stop();
+            _bionicRefreshTimer?.Stop();
+            _lastFormattedMarkdown = sourceAfter;
+
+            // One narrow diff: preserve the rest of the Markdown byte-for-byte
+            // and retain the native AvalonEdit undo stack.
+            var caretAfter = SourceUndoReplacement.Replace(SourceEditor.Document, sourceBefore, sourceAfter);
+            SourceEditor.CaretOffset = Math.Min(caretAfter, SourceEditor.Document.TextLength);
+            if (_document != null)
+                _document.IsDirty = true;
+        }
+
         /// <summary>Replaces the Formatted view's current selection with plain text.</summary>
         public void ReplaceFormattedSelection(string replacement)
         {

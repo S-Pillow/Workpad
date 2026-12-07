@@ -3404,8 +3404,22 @@ namespace WorkNotes
                     }
                     else
                     {
-                        editor.ReplaceFormattedSelection(outcome.Replacement);
-                        ShowStatusMessage("Done — one undo restores the previous text.");
+                        if (actionId is "sanitize" or "unsanitize")
+                        {
+                            // RichTextBox re-linkification replaces its Document and
+                            // silently discards WPF Undo. Commit the selection edit
+                            // as one AvalonEdit source transaction instead.
+                            var sourceBefore = editor.GetText();
+                            editor.ReplaceFormattedSelection(outcome.Replacement);
+                            editor.CommitFormattedSelectionToSourceUndo(sourceBefore);
+                            ViewSource_Click(this, new RoutedEventArgs());
+                            ShowStatusMessage("Done in Markdown Source view — Ctrl+Z undoes the transform.");
+                        }
+                        else
+                        {
+                            editor.ReplaceFormattedSelection(outcome.Replacement);
+                            ShowStatusMessage("Done — one undo restores the previous text.");
+                        }
                     }
                     return;
                 }
