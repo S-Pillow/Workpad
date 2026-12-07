@@ -1,8 +1,8 @@
 name: Release
 
-# Publishing is driven by the tag: pushing v1.7.4 builds that commit, attaches the
-# executable to a GitHub Release, and publishes it. Nothing is released by merging
-# to main alone, so main stays safe to push to.
+# Publishing is driven by an approved vMAJOR.MINOR.PATCH tag.
+# The tag-derived version is compiled into the executable and tested before
+# publishing. Merging into main does NOT publish an official release.
 on:
   push:
     tags:
@@ -48,6 +48,8 @@ jobs:
         run: dotnet build WorkNotes.sln --configuration Release --no-restore -p:Version=${{ env.RELEASE_VERSION }}
 
       - name: Run tests
+        env:
+          WORKPAD_EXPECTED_VERSION: ${{ env.RELEASE_VERSION }}
         run: dotnet test WorkNotes.sln --configuration Release --no-build --no-restore --verbosity normal
 
       - name: Publish self-contained win-x64 executable

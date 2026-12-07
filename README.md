@@ -291,6 +291,21 @@ Built specifically for users who work with lots of URLs, domains, and technical 
 
 ## Release History
 
+### v2.1.0 — next release candidate (not published; December 2026)
+
+**Structured Markdown (WP-17)**
+- Edit headings, nested lists, blockquotes, code fences and GFM tables in Formatted view, with source-text preservation and guarded editing across structured blocks.
+- Inline Markdown, links and Unicode formatting preserve the original source where possible; native Source view remains the fallback for unsupported syntax and structural edits.
+- Reduced unnecessary full-document reconstruction after ordinary Formatted edits and removed redundant render on document load. Large structured Markdown documents can still take several seconds to render.
+
+**Workflow and correctness**
+- Reconciles Phases 1–4 with the WP-17 branch, retaining same-file split-pane conflict/data-loss protections.
+- Sanitize/Unsanitize whole-document edits from Formatted view now switch to Markdown Source so their native Ctrl+Z/Ctrl+Y undo transaction is retained. Formatted selected-text Undo remains a separate acceptance check.
+- Excel/CSV clipboard paste into Formatted view prefers plain Unicode/text/CSV content, keeping spreadsheet rows and tabs. Operator confirmed the originally reported paste defect resolved.
+- About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build is configured to show `2.1.0`. Operator confirmed the originally reported old-version symptom resolved.
+
+**Release state:** Source integration is authorized; the next release is **not yet published**. The final packaged Windows GUI/regression check, large-file limitation disposition, and release-version evidence are described in [the v2.1.0 release preparation record](docs/releases/v2.1.0-preparation.md).
+
 ### Version 2.x — Phases 1–4 (November 2026)
 
 **Performance & scale**

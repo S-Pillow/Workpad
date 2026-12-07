@@ -10,7 +10,7 @@
     <!-- Development artifacts are not official releases. Release CI overrides
          Version from the validated vMAJOR.MINOR.PATCH tag. Assembly/FileVersion
          are generated from Version, rather than stale hard-coded 1.7.6 values. -->
-    <Version>2.0.1-dev</Version>
+    <Version>2.1.0-dev</Version>
   </PropertyGroup>
 
   <ItemGroup>

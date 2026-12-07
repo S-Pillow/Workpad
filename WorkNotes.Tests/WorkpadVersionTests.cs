@@ -27,4 +27,14 @@ public class WorkpadVersionTests
     {
         Assert.False(string.IsNullOrWhiteSpace(WorkpadVersion.DisplayVersion()));
     }
+
+    [Fact]
+    public void TaggedReleaseBuildMatchesExpectedVersionWhenProvided()
+    {
+        // Release CI passes the tag-derived version; ordinary branch CI leaves
+        // it unset and checks only that the metadata is present.
+        var expected = Environment.GetEnvironmentVariable("WORKPAD_EXPECTED_VERSION");
+        if (!string.IsNullOrWhiteSpace(expected))
+            Assert.Equal(expected, WorkpadVersion.DisplayVersion());
+    }
 }

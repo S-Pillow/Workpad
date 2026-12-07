@@ -189,3 +189,15 @@ Section 9.2 fails: new persistence (recovery snapshots), new release boundary ch
 - **Supporting automation:** Both Windows CI runs for documentation head `0d00d28`, [47726630306](https://github.com/S-Pillow/Workpad/actions/runs/47726630306) and [47726624977](https://github.com/S-Pillow/Workpad/actions/runs/47726624977), completed successfully. Previous code build [47726295668](https://github.com/S-Pillow/Workpad/actions/runs/47726295668) recorded 264/264 tests and packaged EXE launch pass.
 - **Evidence boundary:** Exact operator test build SHA, test matrix (Source/Formatted, Ctrl+V/context Paste), undo/redo observations and release-tag metadata check were not supplied in the confirmation. Do not infer those additional cases as passed.
 - **Disposition:** Close the two observed defect reports as operator-confirmed resolved. PR #10 as a whole remains draft/unmerged; separate WP-17 structured Markdown GUI/performance and technical-command Undo acceptance requirements are not automatically waived. No release authorization.
+
+## AU-WP17-MERGE-RELEASE-PREP — Explicit integration request and version decision (2026-12-06)
+
+**Owner authorization:** Update documentation of accepted Excel/CSV paste and About version fixes; merge draft PR #10 into `main`; prepare, but do not publish, the newest combined Workpad release. No release tag was requested. Minor version **v2.1.0** chosen for WP-17 structured Markdown feature (rather than another v2.0.x patch).
+
+**State at preflight:** PR #10 head `3ce62386586936917305889879b1eb16c2246e8c`, targeting `main` `808138631e7dd9a8731b8b75f50e7af2a15e5d30`; GitHub reported clean mergeability. Two green Windows CI runs at that head (`47729781383`, `47729775114`). Existing `2.0.1-dev` development label must become **`2.1.0-dev`**. The actual official v2.1.0 release build derives version from its tag; About reads the embedded informational version.
+
+**Scope:** Version property, release version-check test, release workflow test environment, user-facing README, release-preparation note, and this control record only. Preserve all accepted code, data, and PR #9 safety fixes. The existing operator-confirmed Excel/CSV paste and About symptom corrections remain accepted; no blanket claim of all possible clipboard matrices or WP-17 GUI behavior. Merge authorization does not automatically waive release gates.
+
+**Acceptance boundaries:** CI + packaged launch before merging, then `main` CI; selected-text Sanitize/Unsanitize Undo in Formatted view and WP-17 structured Markdown GUI still lack full operator attestation; large structured 3 MB WPF cold render has a known multi-second limitation. Document these as release follow-ups instead of inventing passes. No tag, published release, installation replacement, or end-user distribution in this authorization unit.
+
+**Release preparation reference:** `docs/releases/v2.1.0-preparation.md`. Final merge SHA, new `main` CI, and release authorization to be recorded as observed.
