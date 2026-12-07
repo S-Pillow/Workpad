@@ -3542,7 +3542,7 @@ namespace WorkNotes
 
         private void About_Click(object sender, RoutedEventArgs e)
         {
-            var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "2.x";
+            var version = WorkpadVersion.DisplayVersion();
             MessageBox.Show(
                 $"Workpad {version}\n\nA calm, technical-friendly scratchpad for Windows.",
                 "About Workpad", MessageBoxButton.OK, MessageBoxImage.Information);

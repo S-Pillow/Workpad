@@ -32,17 +32,76 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Validate tag and derive assembly version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag || github.ref_name }}"
+          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)
+
+      - name: Smoke test packaged executable
+        shell: pwsh
+        run: |
+          $exe = "publish\WorkNotes.exe"
+          if (-not (Test-Path $exe)) { throw "Expected packaged executable not found: $exe" }
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 5
+          try {
+            if ($p.HasExited) { throw "WorkNotes.exe exited immediately (code $($p.ExitCode))" }
+            Write-Output "Packaged executable launched and stayed running (pid $($p.Id))"
+          } finally {
+            if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $tag = "${{ github.event.inputs.tag }}"
+          if (-not $tag) { $tag = "${{ github.ref_name }}" }
+          $zip = "WorkNotes-$tag-win-x64.zip"
+          Compress-Archive -Path publish\* -DestinationPath $zip
+          # Publish the hash so a download can be verified — an unsigned build gives
+          # Windows no other way to confirm the file is the one CI produced.
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          "$hash  $zip" | Out-File -Encoding ascii "$zip.sha256"
+          "ZIP=$zip"        | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+          "SHA256=$hash"    | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+          "TAG=$tag"        | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Work Notes ${{ env.TAG }}
+          files: |
+            ${{ env.ZIP }}
+            ${{ env.ZIP }}.sha256
+          body: |
+            ## Work Notes ${{ env.TAG }}
+
+            Download `${{ env.ZIP }}`, extract, and run `WorkNotes.exe`.
+            Self-contained — no .NET runtime install required.
+
+            **SHA256:** `${{ env.SHA256 }}`
+
+            > This build is unsigned, so Windows SmartScreen will warn on first run.
+            > To avoid the prompt, clear the download mark before extracting:
+            > `Unblock-File .\${{ env.ZIP }}`
+) {
+            throw "Release tag must be vMAJOR.MINOR.PATCH; received: $tag"
+          }
+          "RELEASE_VERSION=$($Matches['version'])" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
       - name: Restore dependencies
-        run: dotnet restore WorkNotes.sln
+        run: dotnet restore WorkNotes.sln -p:Version=${{ env.RELEASE_VERSION }}
 
       - name: Build release configuration
-        run: dotnet build WorkNotes.sln --configuration Release --no-restore
+        run: dotnet build WorkNotes.sln --configuration Release --no-restore -p:Version=${{ env.RELEASE_VERSION }}
 
       - name: Run tests
         run: dotnet test WorkNotes.sln --configuration Release --no-build --no-restore --verbosity normal
 
       - name: Publish self-contained win-x64 executable
-        run: dotnet publish WorkNotes/WorkNotes.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
+        run: dotnet publish WorkNotes/WorkNotes.csproj --configuration Release --runtime win-x64 --self-contained true -p:Version=${{ env.RELEASE_VERSION }} -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output publish
 
       - name: Smoke test packaged executable
         shell: pwsh
