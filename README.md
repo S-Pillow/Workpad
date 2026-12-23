@@ -302,9 +302,9 @@ Built specifically for users who work with lots of URLs, domains, and technical 
 - Reconciles Phases 1–4 with the WP-17 branch, retaining same-file split-pane conflict/data-loss protections.
 - Sanitize/Unsanitize transformations use source-backed Ctrl+Z/Ctrl+Y Undo/Redo while retaining the originating editor view, including Formatted view. The release-blocking correction and operator acceptance are tracked in PR #11.
 - Excel/CSV clipboard paste into Formatted view prefers plain Unicode/text/CSV content, keeping spreadsheet rows and tabs. Operator confirmed the originally reported paste defect resolved.
-- About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build is configured to show `2.1.0`. Operator confirmed the originally reported old-version symptom resolved.
+- About Workpad derives its displayed version from the built executable. Development artifacts show `2.1.0-dev`; the official tagged v2.1.0 build passed the `2.1.0` version test. Operator confirmed the originally reported old-version symptom resolved.
 
-**Release and download status:** See [GitHub Releases](https://github.com/S-Pillow/Workpad/releases). Candidate acceptance, known limitations and release verification are tracked in [the v2.1.0 release record](docs/releases/v2.1.0-preparation.md).
+**Released:** [Work Notes v2.1.0](https://github.com/S-Pillow/Workpad/releases/tag/v2.1.0). Download the self-contained [Windows x64 ZIP](https://github.com/S-Pillow/Workpad/releases/download/v2.1.0/WorkNotes-v2.1.0-win-x64.zip) and verify the supplied SHA256. Candidate acceptance, known limitations and release verification are tracked in [the v2.1.0 release record](docs/releases/v2.1.0-preparation.md).
 
 ### Version 2.x — Phases 1–4 (November 2026)
 
