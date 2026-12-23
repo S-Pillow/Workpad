@@ -1288,6 +1288,8 @@ namespace WorkNotes
             }
             else if (tab.ViewMode == EditorViewMode.Formatted)
             {
+                if (editor.TryUndoFormattedTool())
+                    return;
                 var rtb = editor.GetFormattedEditorControl();
                 if (rtb?.CanUndo == true)
                 {
@@ -1309,6 +1311,8 @@ namespace WorkNotes
             }
             else if (tab.ViewMode == EditorViewMode.Formatted)
             {
+                if (editor.TryRedoFormattedTool())
+                    return;
                 var rtb = editor.GetFormattedEditorControl();
                 if (rtb?.CanRedo == true)
                 {
@@ -3337,14 +3341,21 @@ namespace WorkNotes
                         ShowStatusMessage(outcome.Message ?? "Nothing to change.");
                     else
                     {
-                        // A whole-document Formatted transform edits canonical source.
-                        // Rebuilding RichTextBox loses its WPF undo history; switch
-                        // to the source editor first, which retains the native
-                        // AvalonEdit undo/redo transaction for this replacement.
-                        if (editor.ViewMode == EditorViewMode.Formatted)
-                            ViewSource_Click(this, new RoutedEventArgs());
-                        editor.ReplaceTextRange(outcome.Offset, outcome.Length, outcome.Replacement);
-                        ShowStatusMessage("Done in Markdown Source view — Ctrl+Z undoes the transform.");
+                        if (actionId is "sanitize" or "unsanitize" &&
+                            editor.ViewMode == EditorViewMode.Formatted)
+                        {
+                            editor.ApplyFormattedUrlDocumentTransform(
+                                outcome.Offset, outcome.Length, outcome.Replacement);
+                        }
+                        else
+                        {
+                            // Other tools retain their existing Source fallback;
+                            // ordinary Source transforms use AvalonEdit Undo.
+                            if (editor.ViewMode == EditorViewMode.Formatted)
+                                ViewSource_Click(this, new RoutedEventArgs());
+                            editor.ReplaceTextRange(outcome.Offset, outcome.Length, outcome.Replacement);
+                        }
+                        ShowStatusMessage("Done — Ctrl+Z undoes the transform.");
                     }
                     return;
                 }
@@ -3404,8 +3415,18 @@ namespace WorkNotes
                     }
                     else
                     {
-                        editor.ReplaceFormattedSelection(outcome.Replacement);
-                        ShowStatusMessage("Done — one undo restores the previous text.");
+                        if (actionId is "sanitize" or "unsanitize")
+                        {
+                            // Keep the current view while preserving one native
+                            // source Undo operation behind the formatted surface.
+                            editor.ApplyFormattedUrlSelectionTransform(outcome.Replacement);
+                            ShowStatusMessage("Done — Ctrl+Z undoes the transform.");
+                        }
+                        else
+                        {
+                            editor.ReplaceFormattedSelection(outcome.Replacement);
+                            ShowStatusMessage("Done — one undo restores the previous text.");
+                        }
                     }
                     return;
                 }
