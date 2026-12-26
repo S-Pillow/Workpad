@@ -271,7 +271,7 @@ dotnet run --project WorkNotes
 
 ## License
 
-This project is open source and available under the MIT License.
+Workpad's original source code and documentation are available under the [MIT License](LICENSE). Third-party packages and bundled resources retain their own licenses; see [Third-party licensing](THIRD_PARTY_NOTICES.md).
 
 ## Why Workpad?
 
